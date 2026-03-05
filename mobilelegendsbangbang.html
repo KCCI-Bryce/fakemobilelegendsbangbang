@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arena Legends — MOBA</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+  :root {
+    --gold: #f0c040;
+    --blue-team: #3af;
+    --red-team: #f43;
+    --hp-green: #2ecc71;
+    --hp-low: #e74c3c;
+    --ui-bg: rgba(5,10,20,0.92);
+    --panel: rgba(10,20,40,0.85);
+    --border: rgba(100,180,255,0.25);
+    --glow: 0 0 18px rgba(60,160,255,0.5);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    font-family: 'Rajdhani', sans-serif;
+    color: #eee;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ─── SCREENS ─────────────────────────────────── */
+  .screen { display: none; width: 100%; height: 100%; }
+  .screen.active { display: flex; }
+
+  /* ─── HERO SELECT ──────────────────────────────── */
+  #select-screen {
+    background: radial-gradient(ellipse at 30% 40%, #0a1a3a 0%, #000 60%),
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 30px;
+  }
+
+  #select-screen h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(28px, 5vw, 52px);
+    color: var(--gold);
+    text-shadow: 0 0 40px rgba(240,192,64,0.8), 0 0 80px rgba(240,192,64,0.3);
+    letter-spacing: 4px;
+  }
+
+  #select-screen h3 {
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    color: #7af;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    max-width: 700px;
+    width: 100%;
+  }
+
+  .hero-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.04));
+  }
+
+  .hero-card:hover {
+    border-color: var(--gold);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(240,192,64,0.3);
+  }
+
+  .hero-card.selected {
+    border-color: var(--gold);
+    background: rgba(240,192,64,0.12);
+    box-shadow: 0 0 20px rgba(240,192,64,0.4);
+  }
+
+  .hero-icon {
+    font-size: 32px;
+    margin-bottom: 6px;
+    display: block;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+  }
+
+  .hero-name {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #cde;
+  }
+
+  .hero-role {
+    font-size: 10px;
+    color: var(--gold);
+    opacity: 0.8;
+    margin-top: 2px;
+  }
+
+  .hero-stats-preview {
+    font-size: 10px;
+    color: #8ab;
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  #start-btn {
+    background: linear-gradient(135deg, #c8900a, #f0c040, #c8900a);
+    color: #000;
+    border: none;
+    padding: 14px 50px;
+    font-family: 'Cinzel', serif;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(240,192,64,0.5);
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  #start-btn:hover { transform: scale(1.05); box-shadow: 0 8px 30px rgba(240,192,64,0.7); }
+  #start-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* ─── GAME SCREEN ──────────────────────────────── */
+  #game-screen {
+    flex-direction: column;
+    position: relative;
+    height: 100vh;
+  }
+
+  #canvas-container {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  /* ─── HUD ──────────────────────────────────────── */
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  #top-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: var(--ui-bg);
+    border-bottom: 1px solid var(--border);
+    pointer-events: all;
+  }
+
+  .team-score {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Cinzel', serif;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .team-score.blue { color: var(--blue-team); text-shadow: 0 0 12px var(--blue-team); }
+  .team-score.red { color: var(--red-team); text-shadow: 0 0 12px var(--red-team); }
+
+  #timer {
+    font-family: 'Cinzel', serif;
+    font-size: 18px;
+    color: var(--gold);
+    letter-spacing: 2px;
+  }
+
+  /* Bottom HUD */
+  #bottom-hud {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 10px 16px;
+    background: var(--ui-bg);
+    border-top: 1px solid var(--border);
+    pointer-events: all;
+  }
+
+  .hero-portrait {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .portrait-icon {
+    width: 56px; height: 56px;
+    background: var(--panel);
+    border: 2px solid var(--blue-team);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    box-shadow: var(--glow);
+  }
+
+  .stats-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 120px;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #89a;
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 7px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.15s;
+  }
+
+  .bar-fill.hp { background: linear-gradient(90deg, #1a8, #2ecc71); }
+  .bar-fill.mp { background: linear-gradient(90deg, #18c, #3af); }
+  .bar-fill.hp.low { background: linear-gradient(90deg, #c22, #e74c3c); }
+
+  .bar-val { font-size: 10px; color: #cde; min-width: 45px; text-align: right; }
+
+  /* Skills */
+  .skills-row {
+    display: flex;
+    gap: 6px;
+    align-items: flex-end;
+  }
+
+  .skill-btn {
+    width: 52px; height: 52px;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 20px;
+    position: relative;
+    transition: all 0.15s;
+    pointer-events: all;
+  }
+
+  .skill-btn:hover:not(.cooldown) {
+    border-color: var(--gold);
+    transform: scale(1.08);
+    box-shadow: 0 0 12px rgba(240,192,64,0.4);
+  }
+
+  .skill-btn.active {
+    border-color: #7cf;
+    box-shadow: 0 0 16px rgba(100,200,255,0.6);
+  }
+
+  .skill-btn.cooldown {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .skill-key {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-size: 9px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .cd-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  /* Gold display */
+  .gold-display {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Cinzel', serif;
+    font-size: 16px;
+    color: var(--gold);
+    text-shadow: 0 0 8px rgba(240,192,64,0.5);
+  }
+
+  /* Kill feed */
+  #killfeed {
+    position: absolute;
+    top: 55px;
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    pointer-events: none;
+  }
+
+  .kf-entry {
+    background: rgba(0,0,0,0.75);
+    border-left: 3px solid var(--gold);
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 2px;
+    animation: kfIn 0.3s ease;
+  }
+
+  @keyframes kfIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Minimap */
+  #minimap {
+    position: absolute;
+    bottom: 82px;
+    right: 12px;
+    width: 130px; height: 130px;
+    background: rgba(0,20,40,0.9);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  #minimapCanvas { width: 100%; height: 100%; }
+
+  /* Game over screen */
+  #gameover {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    z-index: 100;
+    pointer-events: all;
+  }
+
+  #gameover.show { display: flex; }
+  #gameover h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 48px;
+    text-shadow: 0 0 40px currentColor;
+  }
+
+  #gameover-stats {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 40px;
+    font-size: 15px;
+    line-height: 2;
+    text-align: center;
+  }
+
+  #restart-btn {
+    background: linear-gradient(135deg, #c8900a, #f0c040, #c8900a);
+    color: #000;
+    border: none;
+    padding: 12px 40px;
+    font-family: 'Cinzel', serif;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 6px;
+    cursor: pointer;
+    letter-spacing: 2px;
+  }
+
+  /* Floating damage text */
+  .dmg-text {
+    position: absolute;
+    pointer-events: none;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: #fff;
+    text-shadow: 1px 1px 3px #000;
+    animation: floatUp 1.2s ease forwards;
+    z-index: 50;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    60% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-40px) scale(0.8); }
+  }
+
+  /* Tooltip */
+  #skill-tooltip {
+    position: absolute;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    pointer-events: none;
+    z-index: 200;
+    display: none;
+    max-width: 200px;
+    line-height: 1.5;
+  }
+
+  #skill-tooltip strong { color: var(--gold); font-size: 13px; }
+
+  /* Instructions */
+  #instructions {
+    position: absolute;
+    top: 55px;
+    left: 12px;
+    background: var(--ui-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 11px;
+    color: #89a;
+    line-height: 1.8;
+    pointer-events: none;
+  }
+
+  #instructions strong { color: #cde; }
+
+  /* Level badge */
+  .level-badge {
+    position: absolute;
+    bottom: -4px; right: -4px;
+    background: var(--gold);
+    color: #000;
+    font-size: 10px;
+    font-weight: 700;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Cinzel', serif;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ HERO SELECT ═══════════════════ -->
+<div id="select-screen" class="screen active">
+  <h3>⚔ Choose Your Champion ⚔</h3>
+  <h1>ARENA LEGENDS</h1>
+  <div class="hero-grid" id="heroGrid"></div>
+  <button id="start-btn" disabled>ENTER BATTLE</button>
+</div>
+
+<!-- ═══════════════════ GAME SCREEN ═══════════════════ -->
+<div id="game-screen" class="screen">
+  <div id="canvas-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD Overlay -->
+    <div id="hud">
+      <!-- Top bar -->
+      <div id="top-bar">
+        <div class="team-score blue" id="blue-score">🏯 3</div>
+        <div id="timer">00:00</div>
+        <div class="team-score red" id="red-score">3 🏯</div>
+      </div>
+
+      <!-- Kill feed -->
+      <div id="killfeed"></div>
+
+      <!-- Instructions -->
+      <div id="instructions">
+        <strong>CONTROLS</strong><br>
+        <strong>Click</strong> — Move / Attack<br>
+        <strong>Q W E R</strong> — Skills<br>
+        <strong>B</strong> — Recall to base<br>
+        <strong>Space</strong> — Center camera
+      </div>
+
+      <!-- Minimap -->
+      <div id="minimap">
+        <canvas id="minimapCanvas" width="130" height="130"></canvas>
+      </div>
+
+      <!-- Bottom HUD -->
+      <div id="bottom-hud">
+        <div class="hero-portrait">
+          <div style="position:relative">
+            <div class="portrait-icon" id="portIcon">⚔</div>
+            <div class="level-badge" id="levelBadge">1</div>
+          </div>
+          <div class="stats-bar">
+            <div class="bar-row">
+              <span>HP</span>
+              <div class="bar-track"><div class="bar-fill hp" id="hpBar" style="width:100%"></div></div>
+              <span class="bar-val" id="hpVal">500/500</span>
+            </div>
+            <div class="bar-row">
+              <span>MP</span>
+              <div class="bar-track"><div class="bar-fill mp" id="mpBar" style="width:100%"></div></div>
+              <span class="bar-val" id="mpVal">300/300</span>
+            </div>
+            <div style="font-size:10px; color:#8ab; margin-top:2px" id="heroNameHUD"></div>
+          </div>
+        </div>
+
+        <div class="skills-row" id="skillsRow"></div>
+
+        <div class="gold-display">💰 <span id="goldDisplay">500</span></div>
+      </div>
+
+      <!-- Game Over -->
+      <div id="gameover">
+        <h2 id="go-title"></h2>
+        <div id="gameover-stats"></div>
+        <button id="restart-btn" onclick="location.reload()">PLAY AGAIN</button>
+      </div>
+
+      <!-- Skill Tooltip -->
+      <div id="skill-tooltip"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  HERO DEFINITIONS
+// ═══════════════════════════════════════════════════════
+const HEROES = [
+  {
+    id: 'warrior',
+    name: 'Ironclad',
+    role: 'Fighter',
+    icon: '🗡️',
+    color: '#e88',
+    stats: { hp: 900, mp: 200, atk: 80, def: 40, spd: 2.8, atkSpd: 0.9, range: 55 },
+    skills: [
+      { name: 'Blade Dash', icon: '💨', key: 'Q', desc: 'Dash forward, slashing enemies for 180 dmg', mp: 40, cd: 6, type: 'dash', dmg: 180, range: 250 },
+      { name: 'War Cry', icon: '😤', key: 'W', desc: 'Boost ATK by 40% for 4s', mp: 50, cd: 10, type: 'buff', dur: 4000 },
+      { name: 'Whirlwind', icon: '🌀', key: 'E', desc: 'Spin and deal 220 dmg to all nearby', mp: 70, cd: 12, type: 'aoe', dmg: 220, aoeR: 120 },
+      { name: 'Berserker Rage', icon: '🔥', key: 'R', desc: 'Ultimate: Deal 480 dmg and stun for 1.5s', mp: 100, cd: 40, type: 'stun', dmg: 480, dur: 1500, range: 80 },
+    ]
+  },
+  {
+    id: 'mage',
+    name: 'Arcana',
+    role: 'Mage',
+    icon: '🔮',
+    color: '#a6f',
+    stats: { hp: 600, mp: 450, atk: 120, def: 20, spd: 2.5, atkSpd: 0.7, range: 250 },
+    skills: [
+      { name: 'Frost Bolt', icon: '❄️', key: 'Q', desc: 'Fire a bolt for 220 dmg + slow', mp: 45, cd: 4, type: 'projectile', dmg: 220, range: 350 },
+      { name: 'Arcane Nova', icon: '✨', key: 'W', desc: 'AoE explosion for 280 dmg', mp: 80, cd: 8, type: 'aoe', dmg: 280, aoeR: 150 },
+      { name: 'Blink', icon: '🌟', key: 'E', desc: 'Teleport to target location', mp: 60, cd: 12, type: 'blink', range: 300 },
+      { name: 'Meteor Storm', icon: '☄️', key: 'R', desc: 'Ultimate: Rain meteors for 600 total dmg', mp: 130, cd: 45, type: 'aoe', dmg: 600, aoeR: 200 },
+    ]
+  },
+  {
+    id: 'marksman',
+    name: 'Phantom',
+    role: 'Marksman',
+    icon: '🏹',
+    color: '#8df',
+    stats: { hp: 650, mp: 280, atk: 100, def: 18, spd: 2.6, atkSpd: 1.1, range: 320 },
+    skills: [
+      { name: 'Rapid Fire', icon: '🎯', key: 'Q', desc: 'Triple shot for 3x70 dmg', mp: 35, cd: 5, type: 'multishot', dmg: 70, shots: 3 },
+      { name: 'Eagle Eye', icon: '👁️', key: 'W', desc: '+50% range & crit for 5s', mp: 50, cd: 12, type: 'buff', dur: 5000 },
+      { name: 'Net Trap', icon: '🕸️', key: 'E', desc: 'Root enemy for 1.5s', mp: 55, cd: 10, type: 'root', dmg: 80, dur: 1500, range: 300 },
+      { name: 'Death Volley', icon: '💥', key: 'R', desc: 'Ultimate: Fire 8 homing arrows 120 dmg each', mp: 120, cd: 42, type: 'multishot', dmg: 120, shots: 8 },
+    ]
+  },
+  {
+    id: 'tank',
+    name: 'Granite',
+    role: 'Tank',
+    icon: '🛡️',
+    color: '#fa8',
+    stats: { hp: 1300, mp: 180, atk: 55, def: 80, spd: 2.3, atkSpd: 0.7, range: 60 },
+    skills: [
+      { name: 'Shield Bash', icon: '💢', key: 'Q', desc: 'Stun enemy for 1s, 120 dmg', mp: 40, cd: 7, type: 'stun', dmg: 120, dur: 1000, range: 80 },
+      { name: 'Iron Wall', icon: '🧱', key: 'W', desc: 'Reduce dmg taken by 60% for 3s', mp: 60, cd: 14, type: 'shield', dur: 3000 },
+      { name: 'Ground Slam', icon: '🌍', key: 'E', desc: 'AoE slam 180 dmg + slow', mp: 70, cd: 10, type: 'aoe', dmg: 180, aoeR: 130 },
+      { name: 'Fortress', icon: '🏰', key: 'R', desc: 'Ultimate: Become invincible for 3s, taunt all nearby', mp: 100, cd: 50, type: 'invuln', dur: 3000 },
+    ]
+  },
+  {
+    id: 'assassin',
+    name: 'Shadowblade',
+    role: 'Assassin',
+    icon: '🗡',
+    color: '#4f8',
+    stats: { hp: 700, mp: 300, atk: 130, def: 22, spd: 3.2, atkSpd: 1.0, range: 60 },
+    skills: [
+      { name: 'Shadow Step', icon: '👤', key: 'Q', desc: 'Teleport behind enemy + 200 dmg', mp: 50, cd: 7, type: 'blink', dmg: 200, range: 250 },
+      { name: 'Smoke Bomb', icon: '💨', key: 'W', desc: 'Go invisible for 3s + speed up', mp: 60, cd: 14, type: 'stealth', dur: 3000 },
+      { name: 'Poison Blade', icon: '🐍', key: 'E', desc: 'Apply poison: 50 dmg/s for 5s', mp: 45, cd: 9, type: 'dot', dmg: 50, dur: 5000 },
+      { name: 'Death Mark', icon: '💀', key: 'R', desc: 'Ultimate: Execute target below 25% HP for massive dmg', mp: 110, cd: 40, type: 'execute', dmg: 700, range: 200 },
+    ]
+  }
+];
+
+// ═══════════════════════════════════════════════════════
+//  HERO SELECT
+// ═══════════════════════════════════════════════════════
+let selectedHero = null;
+
+const heroGrid = document.getElementById('heroGrid');
+const startBtn = document.getElementById('start-btn');
+
+HEROES.forEach(h => {
+  const card = document.createElement('div');
+  card.className = 'hero-card';
+  card.innerHTML = `
+    <span class="hero-icon">${h.icon}</span>
+    <div class="hero-name">${h.name}</div>
+    <div class="hero-role">${h.role}</div>
+    <div class="hero-stats-preview">
+      ATK: ${h.stats.atk} | HP: ${h.stats.hp}<br>
+      DEF: ${h.stats.def} | SPD: ${h.stats.spd}
+    </div>
+  `;
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.hero-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedHero = h;
+    startBtn.disabled = false;
+  });
+  heroGrid.appendChild(card);
+});
+
+startBtn.addEventListener('click', () => {
+  document.getElementById('select-screen').classList.remove('active');
+  document.getElementById('game-screen').classList.add('active');
+  initGame();
+});
+
+// ═══════════════════════════════════════════════════════
+//  GAME ENGINE
+// ═══════════════════════════════════════════════════════
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const mmCanvas = document.getElementById('minimapCanvas');
+const mmCtx = mmCanvas.getContext('2d');
+
+// Map size
+const MAP_W = 2000, MAP_H = 2000;
+let camera = { x: 0, y: 0 };
+
+// Game state
+let gameState = {
+  time: 0,
+  gold: 500,
+  kills: 0,
+  deaths: 0,
+  assists: 0,
+  running: false
+};
+
+let entities = [];
+let particles = [];
+let projectiles = [];
+let lastTime = 0;
+let gameLoopId;
+
+// ─── ENTITY CLASS ────────────────────────────────────
+class Entity {
+  constructor(cfg) {
+    Object.assign(this, {
+      x: 0, y: 0, hp: 100, maxHp: 100, mp: 100, maxMp: 100,
+      atk: 30, def: 10, spd: 2, atkSpd: 1, range: 60,
+      team: 0, dead: false, id: Math.random(),
+      statusEffects: {}, // stun, slow, root, stealth, buff, shield, poison
+      level: 1, xp: 0, xpToNext: 200,
+      facing: 1, lastAtk: 0,
+      ...cfg
+    });
+    this.targetX = this.x;
+    this.targetY = this.y;
+    this.attackTarget = null;
+  }
+
+  get alive() { return !this.dead && this.hp > 0; }
+  get isStunned() { return !!this.statusEffects.stun && this.statusEffects.stun > Date.now(); }
+  get isRooted() { return !!this.statusEffects.root && this.statusEffects.root > Date.now(); }
+  get isSlowed() { return !!this.statusEffects.slow && this.statusEffects.slow > Date.now(); }
+
+  takeDamage(amount, source) {
+    if (!this.alive) return 0;
+    if (this.statusEffects.invuln && this.statusEffects.invuln > Date.now()) return 0;
+    let dmg = Math.max(1, amount - (this.statusEffects.shield ? this.def * 2 : this.def) * 0.4);
+    dmg = Math.round(dmg);
+    this.hp = Math.max(0, this.hp - dmg);
+    spawnDmgText(this.x, this.y - this.radius, dmg, this.team === 0 ? '#f88' : '#8f8');
+    if (this.hp <= 0) this.onDeath(source);
+    return dmg;
+  }
+
+  heal(amount) {
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+  }
+
+  onDeath(source) {
+    this.dead = true;
+    spawnParticles(this.x, this.y, this.color || '#fff', 12);
+  }
+
+  moveToward(tx, ty, spd) {
+    const dx = tx - this.x, dy = ty - this.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < spd) { this.x = tx; this.y = ty; return true; }
+    const s = (this.isSlowed ? spd * 0.5 : spd);
+    this.x += (dx / dist) * s;
+    this.y += (dy / dist) * s;
+    this.facing = dx > 0 ? 1 : -1;
+    return false;
+  }
+
+  distTo(e) { return Math.hypot(this.x - e.x, this.y - e.y); }
+
+  tryAttack(target) {
+    if (!target || !target.alive) return false;
+    const now = Date.now();
+    const atkInterval = 1000 / this.atkSpd;
+    if (now - this.lastAtk < atkInterval) return false;
+    this.lastAtk = now;
+    target.takeDamage(this.atk, this);
+    // Basic attack projectile
+    if (this.range > 100) {
+      projectiles.push(new Projectile({
+        x: this.x, y: this.y,
+        target, dmg: 0, // dmg already applied
+        color: this.team === 0 ? '#7cf' : '#fa6',
+        spd: 8, owner: this, visual: true
+      }));
+    } else {
+      spawnParticles(target.x, target.y, this.team === 0 ? '#7cf' : '#fa6', 3);
+    }
+    return true;
+  }
+
+  gainXP(amount) {
+    this.xp += amount;
+    while (this.xp >= this.xpToNext) {
+      this.xp -= this.xpToNext;
+      this.level++;
+      this.xpToNext = Math.floor(this.xpToNext * 1.3);
+      this.maxHp = Math.floor(this.maxHp * 1.12);
+      this.hp = Math.min(this.hp + Math.floor(this.maxHp * 0.2), this.maxHp);
+      this.atk = Math.floor(this.atk * 1.08);
+      this.def = Math.floor(this.def * 1.06);
+      addKillfeed(`⬆ ${this.name || 'Hero'} reached Level ${this.level}!`, '#f0c040');
+    }
+  }
+}
+
+// ─── PROJECTILE ───────────────────────────────────────
+class Projectile {
+  constructor(cfg) {
+    Object.assign(this, { spd: 8, dmg: 0, r: 5, done: false, visual: false, ...cfg });
+  }
+  update() {
+    if (!this.target || !this.target.alive) { this.done = true; return; }
+    const dx = this.target.x - this.x, dy = this.target.y - this.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < this.spd + this.r) {
+      if (this.dmg > 0) this.target.takeDamage(this.dmg, this.owner);
+      spawnParticles(this.target.x, this.target.y, this.color, 4);
+      this.done = true;
+      return;
+    }
+    this.x += (dx / dist) * this.spd;
+    this.y += (dy / dist) * this.spd;
+  }
+  draw() {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(this.x - camera.x, this.y - camera.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.shadowColor = this.color;
+    ctx.shadowBlur = 10;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ─── TOWER ────────────────────────────────────────────
+class Tower extends Entity {
+  constructor(cfg) {
+    super({ maxHp: 2500, hp: 2500, atk: 150, def: 50, range: 300, atkSpd: 0.7, radius: 28, ...cfg });
+    this.name = 'Tower';
+    this.lastAtk = 0;
+  }
+
+  update(dt) {
+    if (!this.alive) return;
+    // Attack nearest enemy
+    const enemies = entities.filter(e => e.alive && e.team !== this.team && !(e instanceof Tower) && !(e instanceof Base));
+    enemies.sort((a, b) => this.distTo(a) - this.distTo(b));
+    const target = enemies.find(e => this.distTo(e) < this.range);
+    if (target) {
+      const now = Date.now();
+      if (now - this.lastAtk > 1000 / this.atkSpd) {
+        this.lastAtk = now;
+        projectiles.push(new Projectile({
+          x: this.x, y: this.y, target,
+          dmg: this.atk, color: this.team === 0 ? '#48f' : '#f84',
+          spd: 10, owner: this
+        }));
+      }
+    }
+  }
+
+  draw() {
+    if (!this.alive) return;
+    const sx = this.x - camera.x, sy = this.y - camera.y;
+    // Base
+    ctx.save();
+    ctx.fillStyle = this.team === 0 ? '#1a4a8a' : '#8a1a1a';
+    ctx.strokeStyle = this.team === 0 ? '#48f' : '#f84';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.rect(sx - 20, sy - 30, 40, 55);
+    ctx.fill(); ctx.stroke();
+    // Tower top
+    ctx.fillStyle = this.team === 0 ? '#2a6ad0' : '#d02a2a';
+    ctx.beginPath();
+    ctx.rect(sx - 14, sy - 50, 28, 22);
+    ctx.fill(); ctx.stroke();
+    // Battlements
+    for (let i = -1; i <= 1; i++) {
+      ctx.fillStyle = this.team === 0 ? '#3a8af0' : '#f03a3a';
+      ctx.beginPath();
+      ctx.rect(sx + i * 10 - 5, sy - 64, 10, 16);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    drawHealthBar(sx, sy - 70, this.hp, this.maxHp, 44, 6, this.team);
+  }
+
+  onDeath(source) {
+    super.onDeath(source);
+    addKillfeed(`🏚 ${this.team === 0 ? 'Blue' : 'Red'} tower destroyed!`, this.team === 1 ? '#7cf' : '#f88');
+    if (source && source.team === 0) {
+      gameState.gold += 300;
+      addKillfeed('💰 +300 Gold for destroying tower!', '#f0c040');
+    }
+    updateTowerScores();
+  }
+}
+
+// ─── BASE ─────────────────────────────────────────────
+class Base extends Entity {
+  constructor(cfg) {
+    super({ maxHp: 5000, hp: 5000, atk: 0, def: 80, range: 350, atkSpd: 0, radius: 40, ...cfg });
+    this.name = 'Base';
+    this.isBase = true;
+  }
+  update() {}
+  draw() {
+    if (!this.alive) return;
+    const sx = this.x - camera.x, sy = this.y - camera.y;
+    ctx.save();
+    // Main structure
+    const col = this.team === 0 ? '#1a3a7a' : '#7a1a1a';
+    const border = this.team === 0 ? '#48f' : '#f84';
+    ctx.fillStyle = col;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      ctx.lineTo(sx + Math.cos(a) * 40, sy + Math.sin(a) * 40);
+    }
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Inner
+    ctx.fillStyle = border;
+    ctx.font = 'bold 28px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.team === 0 ? '🏯' : '🏯', sx, sy);
+    ctx.restore();
+    drawHealthBar(sx, sy - 55, this.hp, this.maxHp, 60, 8, this.team);
+  }
+
+  onDeath(source) {
+    super.onDeath(source);
+    if (source && source.team === 0) endGame('VICTORY!', '#f0c040');
+    else endGame('DEFEAT!', '#f44');
+  }
+}
+
+// ─── MINION ───────────────────────────────────────────
+class Minion extends Entity {
+  constructor(cfg) {
+    super({ maxHp: 380, hp: 380, atk: 35, def: 12, spd: 1.6, atkSpd: 0.8, range: 70, radius: 14, ...cfg });
+    this.name = 'Minion';
+    this.waypoints = cfg.waypoints || [];
+    this.waypointIdx = 0;
+    this.attackTarget = null;
+  }
+
+  update(dt) {
+    if (!this.alive) return;
+    if (this.isStunned || this.isRooted) return;
+
+    // Find closest enemy in range
+    const enemies = entities.filter(e =>
+      e.alive && e.team !== this.team &&
+      !(e instanceof Base || (e instanceof Tower && this.distTo(e) > this.range * 1.2))
+    );
+    const inRange = enemies.filter(e => this.distTo(e) < this.range * 2);
+    inRange.sort((a, b) => this.distTo(a) - this.distTo(b));
+    const target = inRange[0];
+
+    if (target && this.distTo(target) <= this.range) {
+      this.tryAttack(target);
+    } else if (target && this.distTo(target) < this.range * 3) {
+      this.moveToward(target.x, target.y, this.spd);
+    } else if (this.waypoints.length > 0) {
+      const wp = this.waypoints[this.waypointIdx];
+      const reached = this.moveToward(wp.x, wp.y, this.spd);
+      if (reached && this.waypointIdx < this.waypoints.length - 1) this.waypointIdx++;
+    }
+  }
+
+  draw() {
+    if (!this.alive) return;
+    const sx = this.x - camera.x, sy = this.y - camera.y;
+    ctx.save();
+    ctx.fillStyle = this.team === 0 ? '#4488cc' : '#cc4444';
+    ctx.strokeStyle = this.team === 0 ? '#aacf' : '#ffaa88';
+    ctx.lineWidth = 1.5;
+    // Body
+    ctx.beginPath();
+    ctx.arc(sx, sy, this.radius, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    // Helmet
+    ctx.fillStyle = this.team === 0 ? '#2a5a9a' : '#9a2a2a';
+    ctx.beginPath();
+    ctx.arc(sx, sy - 4, this.radius * 0.65, Math.PI, 0);
+    ctx.fill();
+    // Eyes
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(sx + this.facing * 4, sy - 1, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(sx + this.facing * 4, sy - 1, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    drawHealthBar(sx, sy - this.radius - 6, this.hp, this.maxHp, 28, 4, this.team);
+  }
+
+  onDeath(source) {
+    super.onDeath(source);
+    if (source && source.team === 0) {
+      const xp = 35 + Math.floor(gameState.time / 60) * 5;
+      gameState.gold += 25 + Math.floor(Math.random() * 10);
+      player.gainXP(xp);
+    }
+  }
+}
+
+// ─── ENEMY HERO ───────────────────────────────────────
+class EnemyHero extends Entity {
+  constructor(cfg) {
+    super({
+      maxHp: 750, hp: 750, atk: 75, def: 30, spd: 2.2,
+      atkSpd: 0.85, range: 100, radius: 18,
+      team: 1, ...cfg
+    });
+    this.name = cfg.heroName || 'Enemy Hero';
+    this.icon = cfg.icon || '⚔';
+    this.color = '#f44';
+    this.aiState = 'patrol';
+    this.respawnTime = 0;
+    this.respawnDur = 8000;
+    this.patrolPoint = { x: cfg.x, y: cfg.y };
+    this.skills = cfg.skills || [];
+    this.skillCDs = {};
+    this.respawnX = cfg.x; this.respawnY = cfg.y;
+    this.aggroRange = 320;
+  }
+
+  update(dt) {
+    if (this.dead) {
+      if (Date.now() > this.respawnTime) {
+        this.dead = false;
+        this.hp = this.maxHp;
+        this.x = this.respawnX; this.y = this.respawnY;
+        addKillfeed(`👹 ${this.name} has respawned!`, '#f88');
+      }
+      return;
+    }
+
+    const dist = this.distTo(player);
+    // AI skills
+    if (this.skills.length > 0 && !this.isStunned) {
+      const sk = this.skills[0];
+      const cdKey = sk.name;
+      if (!this.skillCDs[cdKey] || Date.now() > this.skillCDs[cdKey]) {
+        if (dist < 200 && player.alive) {
+          this.skillCDs[cdKey] = Date.now() + sk.cd * 1000;
+          this.executeSkill(sk, player);
+        }
+      }
+    }
+
+    if (this.isStunned || this.isRooted) return;
+
+    if (!player.alive) {
+      this.aiState = 'patrol';
+    } else if (dist < this.aggroRange) {
+      this.aiState = 'chase';
+    } else if (this.aiState === 'chase') {
+      this.aiState = 'return';
+    }
+
+    if (this.aiState === 'chase' || this.aiState === 'attack') {
+      if (dist <= this.range) {
+        this.tryAttack(player);
+      } else {
+        this.moveToward(player.x, player.y, this.spd * (this.isSlowed ? 0.5 : 1));
+      }
+    } else if (this.aiState === 'return') {
+      const rd = this.distTo(this.patrolPoint);
+      if (rd < 5) this.aiState = 'patrol';
+      else this.moveToward(this.patrolPoint.x, this.patrolPoint.y, this.spd);
+    } else {
+      // Patrol
+      const pp = {
+        x: this.patrolPoint.x + Math.sin(Date.now() * 0.001 + this.id) * 80,
+        y: this.patrolPoint.y + Math.cos(Date.now() * 0.0008 + this.id) * 80
+      };
+      this.moveToward(pp.x, pp.y, this.spd * 0.7);
+    }
+  }
+
+  executeSkill(sk, target) {
+    if (sk.type === 'projectile' || sk.type === 'aoe') {
+      target.takeDamage(sk.dmg, this);
+      spawnParticles(target.x, target.y, '#f84', 8);
+    } else if (sk.type === 'stun') {
+      target.takeDamage(sk.dmg, this);
+      target.statusEffects.stun = Date.now() + (sk.dur || 1200);
+      addKillfeed(`💫 ${this.name} stunned you!`, '#fa0');
+    }
+  }
+
+  draw() {
+    if (this.dead) return;
+    const sx = this.x - camera.x, sy = this.y - camera.y;
+    ctx.save();
+    // Glow when aggro
+    if (this.aiState === 'chase') {
+      ctx.shadowColor = '#f44';
+      ctx.shadowBlur = 15;
+    }
+    ctx.fillStyle = '#8a1a1a';
+    ctx.strokeStyle = '#f44';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(sx, sy, this.radius, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    // Icon
+    ctx.shadowBlur = 0;
+    ctx.font = `${this.radius * 1.1}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.icon, sx, sy + 1);
+    ctx.restore();
+    drawHealthBar(sx, sy - this.radius - 7, this.hp, this.maxHp, 36, 5, this.team);
+    // Name
+    ctx.save();
+    ctx.font = '10px Rajdhani';
+    ctx.fillStyle = '#faa';
+    ctx.textAlign = 'center';
+    ctx.fillText(this.name, sx, sy - this.radius - 15);
+    ctx.restore();
+  }
+
+  onDeath(source) {
+    this.dead = true;
+    this.respawnTime = Date.now() + this.respawnDur;
+    spawnParticles(this.x, this.y, '#f44', 16);
+    if (source && source.team === 0) {
+      gameState.gold += 150 + Math.floor(Math.random() * 50);
+      gameState.kills++;
+      player.gainXP(200);
+      addKillfeed(`⚔ You slew ${this.name}! +150G`, '#f0c040');
+    }
+  }
+}
+
+// ─── PLAYER ───────────────────────────────────────────
+class Player extends Entity {
+  constructor(hero, x, y) {
+    super({
+      x, y,
+      maxHp: hero.stats.hp, hp: hero.stats.hp,
+      maxMp: hero.stats.mp, mp: hero.stats.mp,
+      atk: hero.stats.atk, def: hero.stats.def,
+      spd: hero.stats.spd, atkSpd: hero.stats.atkSpd,
+      range: hero.stats.range,
+      team: 0, radius: 20,
+      color: hero.color
+    });
+    this.hero = hero;
+    this.name = hero.name;
+    this.icon = hero.icon;
+    this.skills = hero.skills.map(s => ({ ...s }));
+    this.skillCDs = {};
+    this.activeSkill = null;
+    this.recalling = false;
+    this.recallStart = 0;
+    this.recallDur = 4000;
+    this.baseX = x; this.baseY = y;
+    this.respawning = false;
+    this.respawnTimer = 0;
+    this.respawnDur = 8000;
+  }
+
+  update(dt) {
+    if (this.respawning) {
+      if (Date.now() > this.respawnTimer) {
+        this.respawning = false;
+        this.dead = false;
+        this.hp = this.maxHp;
+        this.mp = this.maxMp;
+        this.x = this.baseX; this.y = this.baseY;
+        this.targetX = this.x; this.targetY = this.y;
+        addKillfeed('✨ You have respawned!', '#7cf');
+      }
+      return;
+    }
+    if (!this.alive) return;
+
+    // Recall
+    if (this.recalling) {
+      const elapsed = Date.now() - this.recallStart;
+      if (elapsed >= this.recallDur) {
+        this.recalling = false;
+        this.x = this.baseX; this.y = this.baseY;
+        this.targetX = this.x; this.targetY = this.y;
+        this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.5);
+        this.mp = Math.min(this.maxMp, this.mp + this.maxMp * 0.5);
+        addKillfeed('🏯 Recalled to base! HP/MP restored', '#7cf');
+      }
+      return;
+    }
+
+    if (!this.isStunned && !this.isRooted) {
+      // Move to target
+      const dx = this.targetX - this.x, dy = this.targetY - this.y;
+      const dist = Math.hypot(dx, dy);
+      const atkTarget = this.attackTarget;
+      if (atkTarget && atkTarget.alive) {
+        const atkDist = this.distTo(atkTarget);
+        if (atkDist <= this.range) {
+          this.tryAttack(atkTarget);
+        } else {
+          this.moveToward(atkTarget.x, atkTarget.y, this.spd);
+        }
+      } else if (dist > 3) {
+        this.moveToward(this.targetX, this.targetY, this.spd);
+      }
+    }
+
+    // Poison DoT
+    if (this.statusEffects.poison && this.statusEffects.poison.until > Date.now()) {
+      const now = Date.now();
+      if (!this.statusEffects.poison.lastTick || now - this.statusEffects.poison.lastTick > 1000) {
+        this.takeDamage(this.statusEffects.poison.dmgPerSec, null);
+        this.statusEffects.poison.lastTick = now;
+      }
+    }
+
+    // Clamp to map
+    this.x = Math.max(20, Math.min(MAP_W - 20, this.x));
+    this.y = Math.max(20, Math.min(MAP_H - 20, this.y));
+
+    // Passive regen near base
+    if (this.distTo({ x: this.baseX, y: this.baseY }) < 200) {
+      this.hp = Math.min(this.maxHp, this.hp + 0.3);
+      this.mp = Math.min(this.maxMp, this.mp + 0.5);
+    }
+    // Slow MP regen
+    this.mp = Math.min(this.maxMp, this.mp + 0.08);
+  }
+
+  draw() {
+    if (this.respawning || !this.alive) {
+      // Show respawn timer on canvas
+      const sx = canvas.width / 2, sy = canvas.height / 2 - 60;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(sx - 100, sy - 30, 200, 60);
+      ctx.fillStyle = '#f88';
+      ctx.font = 'bold 16px Rajdhani';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const remaining = Math.max(0, Math.ceil((this.respawnTimer - Date.now()) / 1000));
+      ctx.fillText(`Respawning in ${remaining}s...`, sx, sy);
+      ctx.restore();
+      return;
+    }
+
+    const sx = this.x - camera.x, sy = this.y - camera.y;
+
+    // Recall circle
+    if (this.recalling) {
+      const progress = (Date.now() - this.recallStart) / this.recallDur;
+      ctx.save();
+      ctx.strokeStyle = '#7cf';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(sx, sy, this.radius + 10, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Status effect glow
+    ctx.save();
+    if (this.isStunned) { ctx.shadowColor = '#ffd700'; ctx.shadowBlur = 20; }
+    else if (this.statusEffects.buff && this.statusEffects.buff > Date.now()) { ctx.shadowColor = '#f84'; ctx.shadowBlur = 16; }
+    else if (this.statusEffects.stealth && this.statusEffects.stealth > Date.now()) {
+      ctx.globalAlpha = 0.35;
+    }
+
+    // Body
+    ctx.fillStyle = '#0a2a4a';
+    ctx.strokeStyle = this.hero.color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(sx, sy, this.radius, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Icon
+    ctx.font = `${this.radius * 1.15}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(this.hero.icon, sx, sy + 1);
+    ctx.restore();
+
+    drawHealthBar(sx, sy - this.radius - 8, this.hp, this.maxHp, 44, 6, 0);
+  }
+
+  castSkill(idx) {
+    const sk = this.skills[idx];
+    if (!sk) return;
+    const now = Date.now();
+    const cd = this.skillCDs[idx] || 0;
+    if (now < cd) return;
+    if (this.mp < sk.mp) { addKillfeed('Not enough MP!', '#f88'); return; }
+
+    this.mp -= sk.mp;
+    this.skillCDs[idx] = now + sk.cd * 1000;
+
+    const nearestEnemy = () => {
+      const enemies = entities.filter(e => e.alive && e.team !== 0 && !(e instanceof Base));
+      enemies.sort((a, b) => this.distTo(a) - this.distTo(b));
+      return enemies.find(e => this.distTo(e) < (sk.range || 300));
+    };
+
+    switch (sk.type) {
+      case 'dash': {
+        const dx = this.targetX - this.x, dy = this.targetY - this.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const dashDist = Math.min(sk.range, dist);
+        const nx = this.x + (dx / dist) * dashDist;
+        const ny = this.y + (dy / dist) * dashDist;
+        this.x = nx; this.y = ny;
+        this.targetX = nx; this.targetY = ny;
+        // Damage enemies along path
+        entities.filter(e => e.alive && e.team !== 0 && !(e instanceof Base))
+          .forEach(e => { if (this.distTo(e) < 80) e.takeDamage(sk.dmg * (1 + this.level * 0.05), this); });
+        spawnParticles(nx, ny, this.hero.color, 10);
+        break;
+      }
+      case 'blink': {
+        const dx2 = this.targetX - this.x, dy2 = this.targetY - this.y;
+        const d2 = Math.hypot(dx2, dy2) || 1;
+        const bd = Math.min(sk.range, d2);
+        this.x += (dx2 / d2) * bd;
+        this.y += (dy2 / d2) * bd;
+        this.targetX = this.x; this.targetY = this.y;
+        if (sk.dmg) {
+          const e = nearestEnemy();
+          if (e) e.takeDamage(sk.dmg * (1 + this.level * 0.05), this);
+        }
+        spawnParticles(this.x, this.y, '#a6f', 12);
+        break;
+      }
+      case 'aoe': {
+        const aoeR = sk.aoeR || 150;
+        let hit = 0;
+        entities.filter(e => e.alive && e.team !== 0 && !(e instanceof Base))
+          .forEach(e => {
+            if (this.distTo(e) < aoeR) {
+              e.takeDamage(sk.dmg * (1 + this.level * 0.05), this);
+              hit++;
+            }
+          });
+        spawnParticles(this.x, this.y, this.hero.color, 16);
+        for (let i = 0; i < 8; i++) {
+          spawnParticles(
+            this.x + Math.cos(i / 8 * Math.PI * 2) * aoeR * 0.7,
+            this.y + Math.sin(i / 8 * Math.PI * 2) * aoeR * 0.7,
+            this.hero.color, 4
+          );
+        }
+        break;
+      }
+      case 'multishot': {
+        const targets = entities.filter(e => e.alive && e.team !== 0 && !(e instanceof Base));
+        for (let i = 0; i < sk.shots; i++) {
+          const t = targets[i % targets.length];
+          if (!t) break;
+          setTimeout(() => {
+            projectiles.push(new Projectile({
+              x: this.x, y: this.y, target: t,
+              dmg: sk.dmg * (1 + this.level * 0.04), color: '#8df',
+              spd: 9, owner: this
+            }));
+          }, i * 80);
+        }
+        break;
+      }
+      case 'buff': {
+        const buffKey = sk.name === 'War Cry' ? 'atkBuff' : 'rangeBuff';
+        this.statusEffects.buff = Date.now() + (sk.dur || 4000);
+        if (buffKey === 'atkBuff') this._buffedAtk = this.atk; this.atk = Math.floor(this.atk * 1.4);
+        setTimeout(() => {
+          if (buffKey === 'atkBuff' && this._buffedAtk) this.atk = this._buffedAtk;
+        }, sk.dur || 4000);
+        spawnParticles(this.x, this.y, '#ff8', 10);
+        break;
+      }
+      case 'stun': {
+        const e = nearestEnemy();
+        if (e) {
+          e.takeDamage(sk.dmg * (1 + this.level * 0.05), this);
+          e.statusEffects.stun = Date.now() + (sk.dur || 1200);
+          spawnParticles(e.x, e.y, '#ffd700', 10);
+        }
+        break;
+      }
+      case 'shield': {
+        this.statusEffects.shield = true;
+        setTimeout(() => { this.statusEffects.shield = false; }, sk.dur || 3000);
+        spawnParticles(this.x, this.y, '#fa8', 10);
+        break;
+      }
+      case 'stealth': {
+        this.statusEffects.stealth = Date.now() + (sk.dur || 3000);
+        spawnParticles(this.x, this.y, '#4f8', 8);
+        break;
+      }
+      case 'dot': {
+        const e2 = nearestEnemy();
+        if (e2) {
+          e2.takeDamage(sk.dmg, this);
+          e2.statusEffects.poison = { until: Date.now() + sk.dur, dmgPerSec: sk.dmg, lastTick: 0 };
+          spawnParticles(e2.x, e2.y, '#4f4', 8);
+        }
+        break;
+      }
+      case 'invuln': {
+        this.statusEffects.invuln = Date.now() + (sk.dur || 3000);
+        spawnParticles(this.x, this.y, '#fa8', 14);
+        break;
+      }
+      case 'execute': {
+        const e3 = nearestEnemy();
+        if (e3) {
+          const threshold = e3.maxHp * 0.25;
+          const dmg = e3.hp <= threshold ? sk.dmg * 2 : sk.dmg * 0.5;
+          e3.takeDamage(dmg, this);
+          spawnParticles(e3.x, e3.y, '#000', 20);
+        }
+        break;
+      }
+      case 'root': {
+        const e4 = nearestEnemy();
+        if (e4) {
+          e4.takeDamage(sk.dmg, this);
+          e4.statusEffects.root = Date.now() + (sk.dur || 1500);
+          spawnParticles(e4.x, e4.y, '#8df', 8);
+        }
+        break;
+      }
+    }
+  }
+
+  onDeath(source) {
+    this.dead = true;
+    this.respawning = true;
+    this.respawnTimer = Date.now() + this.respawnDur;
+    this.recalling = false;
+    gameState.deaths++;
+    spawnParticles(this.x, this.y, '#f44', 20);
+    addKillfeed(`💀 You were slain! Respawn in ${this.respawnDur / 1000}s`, '#f88');
+    if (source) {
+      addKillfeed(`⚔ Killed by ${source.name || 'enemy'}`, '#f66');
+    }
+  }
+}
+
+// ─── PARTICLES ─────────────────────────────────────────
+class Particle {
+  constructor(x, y, color) {
+    this.x = x; this.y = y; this.color = color;
+    const angle = Math.random() * Math.PI * 2;
+    const spd = 1 + Math.random() * 3;
+    this.vx = Math.cos(angle) * spd;
+    this.vy = Math.sin(angle) * spd - 1;
+    this.life = 1;
+    this.decay = 0.03 + Math.random() * 0.04;
+    this.size = 2 + Math.random() * 3;
+  }
+  update() {
+    this.x += this.vx; this.y += this.vy;
+    this.vy += 0.08;
+    this.life -= this.decay;
+  }
+  draw() {
+    if (this.life <= 0) return;
+    const sx = this.x - camera.x, sy = this.y - camera.y;
+    ctx.save();
+    ctx.globalAlpha = this.life;
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(sx, sy, this.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) particles.push(new Particle(x, y, color));
+}
+
+// ─── HELPERS ──────────────────────────────────────────
+function drawHealthBar(sx, sy, hp, maxHp, w, h, team) {
+  const pct = Math.max(0, hp / maxHp);
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(sx - w / 2, sy, w, h);
+  const barColor = pct > 0.5 ? '#2ecc71' : pct > 0.25 ? '#f0c040' : '#e74c3c';
+  ctx.fillStyle = barColor;
+  ctx.fillRect(sx - w / 2, sy, w * pct, h);
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 0.5;
+  ctx.strokeRect(sx - w / 2, sy, w, h);
+  ctx.restore();
+}
+
+const killfeed = document.getElementById('killfeed');
+function addKillfeed(msg, color = '#fff') {
+  const el = document.createElement('div');
+  el.className = 'kf-entry';
+  el.style.borderLeftColor = color;
+  el.style.color = color;
+  el.textContent = msg;
+  killfeed.appendChild(el);
+  if (killfeed.children.length > 6) killfeed.removeChild(killfeed.firstChild);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 4000);
+}
+
+function spawnDmgText(wx, wy, dmg, color) {
+  const sx = wx - camera.x + canvas.offsetLeft;
+  const sy = wy - camera.y + canvas.offsetTop;
+  const el = document.createElement('div');
+  el.className = 'dmg-text';
+  el.textContent = `-${dmg}`;
+  el.style.color = color;
+  el.style.left = sx + 'px';
+  el.style.top = sy + 'px';
+  document.getElementById('hud').appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1200);
+}
+
+// ─── MAP DRAWING ──────────────────────────────────────
+function drawMap() {
+  const W = canvas.width, H = canvas.height;
+
+  // Background grass
+  ctx.fillStyle = '#1a2e0e';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid lines (subtle)
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  const gSize = 100;
+  const offX = (-camera.x) % gSize;
+  const offY = (-camera.y) % gSize;
+  for (let x = offX; x < W; x += gSize) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = offY; y < H; y += gSize) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // River
+  ctx.save();
+  ctx.fillStyle = '#1a3a5a';
+  ctx.globalAlpha = 0.7;
+  // Diagonal river strip
+  ctx.beginPath();
+  const rx1 = MAP_W * 0.5 - camera.x;
+  ctx.fillRect(rx1 - 60, -10, 120, H + 20);
+  ctx.fillRect(-10, MAP_H * 0.5 - camera.y - 60, W + 20, 120);
+  ctx.restore();
+
+  // Lanes (lighter paths)
+  ctx.save();
+  ctx.strokeStyle = '#2a4a1a';
+  ctx.lineWidth = 70;
+  ctx.lineCap = 'round';
+
+  // Top lane
+  ctx.beginPath();
+  ctx.moveTo(100 - camera.x, MAP_H - 100 - camera.y);
+  ctx.lineTo(100 - camera.x, 100 - camera.y);
+  ctx.lineTo(MAP_W - 100 - camera.x, 100 - camera.y);
+  ctx.stroke();
+
+  // Bottom lane
+  ctx.beginPath();
+  ctx.moveTo(100 - camera.x, MAP_H - 100 - camera.y);
+  ctx.lineTo(MAP_W - 100 - camera.x, MAP_H - 100 - camera.y);
+  ctx.lineTo(MAP_W - 100 - camera.x, 100 - camera.y);
+  ctx.stroke();
+
+  // Mid lane
+  ctx.beginPath();
+  ctx.moveTo(100 - camera.x, MAP_H - 100 - camera.y);
+  ctx.lineTo(MAP_W - 100 - camera.x, 100 - camera.y);
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Jungle terrain patches
+  const jungles = [
+    [400, 400], [1600, 400], [400, 1600], [1600, 1600],
+    [1000, 350], [1000, 1650], [350, 1000], [1650, 1000]
+  ];
+  jungles.forEach(([jx, jy]) => {
+    const sx = jx - camera.x, sy = jy - camera.y;
+    if (sx < -100 || sx > W + 100 || sy < -100 || sy > H + 100) return;
+    ctx.save();
+    ctx.fillStyle = '#0d1f06';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 80, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '14px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const trees = ['🌲', '🌳', '🌴'];
+    ctx.fillText(trees[Math.floor((jx + jy) / 400) % 3], sx, sy);
+    ctx.restore();
+  });
+}
+
+// ─── INIT GAME ────────────────────────────────────────
+let player;
+let minionSpawnTimer = 0;
+let minionSpawnInterval = 25000; // 25s
+let waveCount = 0;
+let towerDestroyedBlue = 0, towerDestroyedRed = 0;
+
+function updateTowerScores() {
+  const blueTowers = entities.filter(e => e instanceof Tower && e.team === 0 && e.alive).length;
+  const redTowers = entities.filter(e => e instanceof Tower && e.team === 1 && e.alive).length;
+  document.getElementById('blue-score').textContent = `🏯 ${blueTowers}`;
+  document.getElementById('red-score').textContent = `${redTowers} 🏯`;
+}
+
+// Lane waypoints
+const WAYPOINTS_MID_BLUE = [
+  { x: 160, y: MAP_H - 160 }, { x: 400, y: MAP_H - 400 },
+  { x: 700, y: MAP_H - 700 }, { x: 1000, y: 1000 },
+  { x: 1300, y: 700 }, { x: 1600, y: 400 }, { x: MAP_W - 160, y: 160 }
+];
+const WAYPOINTS_BOT_BLUE = [
+  { x: 160, y: MAP_H - 160 }, { x: 500, y: MAP_H - 120 },
+  { x: 1000, y: MAP_H - 120 }, { x: 1500, y: MAP_H - 120 },
+  { x: MAP_W - 120, y: MAP_H - 500 }, { x: MAP_W - 120, y: 500 }, { x: MAP_W - 160, y: 160 }
+];
+const WAYPOINTS_TOP_BLUE = [
+  { x: 160, y: MAP_H - 160 }, { x: 120, y: MAP_H - 500 },
+  { x: 120, y: 500 }, { x: 120, y: 160 },
+  { x: 500, y: 120 }, { x: 1500, y: 120 }, { x: MAP_W - 160, y: 160 }
+];
+// Red goes in reverse
+const rev = arr => [...arr].reverse();
+const WAYPOINTS_MID_RED = rev(WAYPOINTS_MID_BLUE);
+const WAYPOINTS_BOT_RED = rev(WAYPOINTS_BOT_BLUE);
+const WAYPOINTS_TOP_RED = rev(WAYPOINTS_TOP_BLUE);
+
+function spawnMinionWave() {
+  waveCount++;
+  const lanes = [
+    { bwp: WAYPOINTS_MID_BLUE, rwp: WAYPOINTS_MID_RED, bonus: waveCount % 3 === 0 },
+    { bwp: WAYPOINTS_BOT_BLUE, rwp: WAYPOINTS_BOT_RED, bonus: false },
+    { bwp: WAYPOINTS_TOP_BLUE, rwp: WAYPOINTS_TOP_RED, bonus: waveCount % 5 === 0 },
+  ];
+  lanes.forEach(lane => {
+    const count = lane.bonus ? 4 : 3;
+    for (let i = 0; i < count; i++) {
+      const offset = { x: (Math.random() - 0.5) * 30, y: (Math.random() - 0.5) * 30 };
+      entities.push(new Minion({
+        x: lane.bwp[0].x + offset.x, y: lane.bwp[0].y + offset.y,
+        team: 0, waypoints: lane.bwp,
+        maxHp: 380 + waveCount * 15, hp: 380 + waveCount * 15,
+        atk: 35 + waveCount * 2,
+        color: '#4af'
+      }));
+      entities.push(new Minion({
+        x: lane.rwp[0].x + offset.x, y: lane.rwp[0].y + offset.y,
+        team: 1, waypoints: lane.rwp,
+        maxHp: 380 + waveCount * 15, hp: 380 + waveCount * 15,
+        atk: 35 + waveCount * 2,
+        color: '#f44'
+      }));
+    }
+  });
+}
+
+function initGame() {
+  const W = document.getElementById('canvas-container').clientWidth;
+  const H = document.getElementById('canvas-container').clientHeight;
+  canvas.width = W; canvas.height = H;
+
+  entities = [];
+  particles = [];
+  projectiles = [];
+  gameState = { time: 0, gold: 500, kills: 0, deaths: 0, assists: 0, running: true };
+
+  // Blue base (bottom-left)
+  const blueBase = new Base({ x: 160, y: MAP_H - 160, team: 0 });
+  // Red base (top-right)
+  const redBase = new Base({ x: MAP_W - 160, y: 160, team: 1 });
+  entities.push(blueBase, redBase);
+
+  // Towers: 2 per lane per team (6 total each)
+  const towerDefs = [
+    // Blue
+    { x: 240, y: MAP_H - 600, team: 0 }, { x: 240, y: MAP_H - 1000, team: 0 },
+    { x: 600, y: MAP_H - 240, team: 0 }, { x: 1000, y: MAP_H - 240, team: 0 },
+    { x: 520, y: MAP_H - 520, team: 0 }, { x: 900, y: MAP_H - 900, team: 0 },
+    // Red
+    { x: MAP_W - 240, y: 600, team: 1 }, { x: MAP_W - 240, y: 1000, team: 1 },
+    { x: MAP_W - 600, y: 240, team: 1 }, { x: MAP_W - 1000, y: 240, team: 1 },
+    { x: MAP_W - 520, y: 520, team: 1 }, { x: MAP_W - 900, y: 900, team: 1 },
+  ];
+  towerDefs.forEach(td => entities.push(new Tower(td)));
+  updateTowerScores();
+
+  // Enemy heroes (5 on red team)
+  const enemyHeroes = [
+    { heroName: 'Abyss', icon: '👹', x: MAP_W - 500, y: 500, maxHp: 900, hp: 900, atk: 85, skills: [HEROES[0].skills[0]] },
+    { heroName: 'Frostmage', icon: '🧙', x: MAP_W - 500, y: 1000, maxHp: 650, hp: 650, atk: 110, range: 250, skills: [HEROES[1].skills[0]] },
+    { heroName: 'Viper', icon: '🐍', x: MAP_W - 800, y: 300, maxHp: 720, hp: 720, atk: 95, skills: [HEROES[4].skills[0]] },
+    { heroName: 'Stonewall', icon: '🗿', x: 1200, y: 300, maxHp: 1200, hp: 1200, atk: 60, def: 60, skills: [HEROES[3].skills[0]] },
+    { heroName: 'Whisper', icon: '🏹', x: MAP_W - 300, y: 800, maxHp: 680, hp: 680, atk: 105, range: 300, skills: [HEROES[2].skills[0]] },
+  ];
+  enemyHeroes.forEach(eh => entities.push(new EnemyHero(eh)));
+
+  // Player
+  player = new Player(selectedHero, 280, MAP_H - 280);
+  entities.push(player);
+
+  // Center camera
+  camera.x = player.x - W / 2;
+  camera.y = player.y - H / 2;
+
+  // Initial minion wave
+  spawnMinionWave();
+
+  // Build skill buttons
+  buildSkillButtons();
+
+  // Portrait
+  document.getElementById('portIcon').textContent = selectedHero.icon;
+  document.getElementById('heroNameHUD').textContent = `${selectedHero.name} · ${selectedHero.role}`;
+
+  // Input
+  setupInput();
+
+  lastTime = performance.now();
+  gameLoop(lastTime);
+}
+
+function buildSkillButtons() {
+  const row = document.getElementById('skillsRow');
+  row.innerHTML = '';
+  const tooltip = document.getElementById('skill-tooltip');
+  selectedHero.skills.forEach((sk, i) => {
+    const btn = document.createElement('div');
+    btn.className = 'skill-btn';
+    btn.id = `skill${i}`;
+    btn.innerHTML = `${sk.icon}<span class="skill-key">${sk.key}</span>`;
+    btn.addEventListener('click', () => { if (player && player.alive && !player.respawning) player.castSkill(i); });
+    btn.addEventListener('mouseenter', (e) => {
+      tooltip.innerHTML = `<strong>${sk.name}</strong><br>${sk.desc}<br><span style="color:#8af">MP: ${sk.mp}</span> · <span style="color:#fa8">CD: ${sk.cd}s</span>`;
+      tooltip.style.display = 'block';
+      tooltip.style.left = (e.clientX - 10) + 'px';
+      tooltip.style.top = (e.clientY - 80) + 'px';
+    });
+    btn.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+    row.appendChild(btn);
+  });
+}
+
+function updateSkillButtons() {
+  if (!player) return;
+  const now = Date.now();
+  selectedHero.skills.forEach((sk, i) => {
+    const btn = document.getElementById(`skill${i}`);
+    if (!btn) return;
+    const cd = player.skillCDs[i] || 0;
+    const remaining = Math.max(0, cd - now);
+    if (remaining > 0) {
+      btn.classList.add('cooldown');
+      let overlay = btn.querySelector('.cd-overlay');
+      if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.className = 'cd-overlay';
+        btn.appendChild(overlay);
+      }
+      overlay.textContent = Math.ceil(remaining / 1000);
+    } else {
+      btn.classList.remove('cooldown');
+      const overlay = btn.querySelector('.cd-overlay');
+      if (overlay) btn.removeChild(overlay);
+    }
+    if (player.mp < sk.mp) btn.style.opacity = remaining > 0 ? '' : '0.6';
+    else btn.style.opacity = '';
+  });
+}
+
+// ─── INPUT ────────────────────────────────────────────
+function setupInput() {
+  canvas.addEventListener('click', (e) => {
+    if (!player || !player.alive || player.respawning || player.recalling) return;
+    const rect = canvas.getBoundingClientRect();
+    const wx = e.clientX - rect.left + camera.x;
+    const wy = e.clientY - rect.top + camera.y;
+
+    // Check if clicking on enemy
+    const clicked = entities.find(ent =>
+      ent.alive && ent.team !== 0 && !(ent instanceof Base) &&
+      Math.hypot(ent.x - wx, ent.y - wy) < (ent.radius || 20) * 1.5
+    );
+    if (clicked) {
+      player.attackTarget = clicked;
+    } else {
+      player.targetX = wx; player.targetY = wy;
+      player.attackTarget = null;
+      player.recalling = false;
+      // Click indicator
+      spawnParticles(wx, wy, '#7cf', 5);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!player || !player.alive || player.respawning) return;
+    const keyMap = { 'q': 0, 'w': 1, 'e': 2, 'r': 3 };
+    const idx = keyMap[e.key.toLowerCase()];
+    if (idx !== undefined) { player.castSkill(idx); return; }
+    if (e.key === 'b' || e.key === 'B') {
+      if (!player.recalling) {
+        player.recalling = true;
+        player.recallStart = Date.now();
+        player.targetX = player.x; player.targetY = player.y;
+        addKillfeed('🏯 Recalling... (4s)', '#7cf');
+      }
+    }
+    if (e.key === ' ') {
+      e.preventDefault();
+      camera.x = player.x - canvas.width / 2;
+      camera.y = player.y - canvas.height / 2;
+    }
+  });
+}
+
+// ─── GAME LOOP ────────────────────────────────────────
+function gameLoop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.1);
+  lastTime = now;
+
+  if (!gameState.running) return;
+  gameState.time += dt;
+
+  // Update
+  minionSpawnTimer += dt * 1000;
+  if (minionSpawnTimer >= minionSpawnInterval) {
+    minionSpawnTimer = 0;
+    spawnMinionWave();
+  }
+
+  entities.forEach(e => e.update && e.update(dt));
+  projectiles.forEach(p => p.update());
+  particles.forEach(p => p.update());
+
+  // Remove dead
+  entities = entities.filter(e => {
+    if (e instanceof Minion && e.dead) return false;
+    if (e instanceof EnemyHero && !e.dead) return true;
+    if (e instanceof EnemyHero && e.dead && Date.now() < e.respawnTime) return true;
+    if (e instanceof EnemyHero && e.dead && Date.now() >= e.respawnTime) return true;
+    return true;
+  });
+  projectiles = projectiles.filter(p => !p.done);
+  particles = particles.filter(p => p.life > 0);
+
+  // Camera follow (smooth)
+  if (player && player.alive && !player.respawning) {
+    const targetCX = player.x - canvas.width / 2;
+    const targetCY = player.y - canvas.height / 2;
+    camera.x += (targetCX - camera.x) * 0.08;
+    camera.y += (targetCY - camera.y) * 0.08;
+  }
+  camera.x = Math.max(0, Math.min(MAP_W - canvas.width, camera.x));
+  camera.y = Math.max(0, Math.min(MAP_H - canvas.height, camera.y));
+
+  // Draw
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawMap();
+  entities.forEach(e => e.draw && e.draw());
+  projectiles.forEach(p => p.draw());
+  particles.forEach(p => p.draw());
+  drawMinimap();
+
+  // HUD
+  updateHUD();
+
+  gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+function updateHUD() {
+  if (!player) return;
+  const hpPct = (player.hp / player.maxHp * 100).toFixed(1);
+  const mpPct = (player.mp / player.maxMp * 100).toFixed(1);
+  const hpBar = document.getElementById('hpBar');
+  hpBar.style.width = hpPct + '%';
+  hpBar.classList.toggle('low', player.hp / player.maxHp < 0.3);
+  document.getElementById('mpBar').style.width = mpPct + '%';
+  document.getElementById('hpVal').textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
+  document.getElementById('mpVal').textContent = `${Math.ceil(player.mp)}/${player.maxMp}`;
+  document.getElementById('goldDisplay').textContent = Math.floor(gameState.gold);
+  document.getElementById('levelBadge').textContent = player.level;
+
+  // Timer
+  const mins = Math.floor(gameState.time / 60);
+  const secs = Math.floor(gameState.time % 60);
+  document.getElementById('timer').textContent =
+    `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+  updateSkillButtons();
+}
+
+function drawMinimap() {
+  const mw = 130, mh = 130;
+  mmCtx.clearRect(0, 0, mw, mh);
+
+  // Background
+  mmCtx.fillStyle = '#0a1a0a';
+  mmCtx.fillRect(0, 0, mw, mh);
+
+  // Lanes
+  mmCtx.strokeStyle = '#1a3a1a';
+  mmCtx.lineWidth = 4;
+  mmCtx.beginPath();
+  mmCtx.moveTo(8, mh - 8); mmCtx.lineTo(mw - 8, 8);
+  mmCtx.stroke();
+  mmCtx.beginPath();
+  mmCtx.moveTo(8, mh - 8); mmCtx.lineTo(8, 8); mmCtx.lineTo(mw - 8, 8);
+  mmCtx.stroke();
+  mmCtx.beginPath();
+  mmCtx.moveTo(8, mh - 8); mmCtx.lineTo(mw - 8, mh - 8); mmCtx.lineTo(mw - 8, 8);
+  mmCtx.stroke();
+
+  const toMM = (wx, wy) => ({ x: (wx / MAP_W) * mw, y: (wy / MAP_H) * mh });
+
+  entities.forEach(e => {
+    if (!e.alive && !(e instanceof EnemyHero)) return;
+    const { x, y } = toMM(e.x, e.y);
+    mmCtx.beginPath();
+    let r = 3;
+    if (e instanceof Base) { r = 7; }
+    else if (e instanceof Tower) { r = 4; }
+    else if (e === player) { r = 5; }
+    else if (e instanceof EnemyHero) { r = 4; }
+    mmCtx.arc(x, y, r, 0, Math.PI * 2);
+    if (e instanceof Base || e instanceof Tower) {
+      mmCtx.fillStyle = e.team === 0 ? '#48f' : '#f84';
+    } else if (e === player) {
+      mmCtx.fillStyle = '#fff';
+    } else if (e instanceof EnemyHero) {
+      mmCtx.fillStyle = '#f44';
+    } else {
+      mmCtx.fillStyle = e.team === 0 ? '#4af' : '#f64';
+    }
+    mmCtx.fill();
+  });
+
+  // Camera view rect
+  const cx = (camera.x / MAP_W) * mw;
+  const cy = (camera.y / MAP_H) * mh;
+  const cw = (canvas.width / MAP_W) * mw;
+  const ch = (canvas.height / MAP_H) * mh;
+  mmCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+  mmCtx.lineWidth = 1;
+  mmCtx.strokeRect(cx, cy, cw, ch);
+}
+
+function endGame(title, color) {
+  if (!gameState.running) return;
+  gameState.running = false;
+  cancelAnimationFrame(gameLoopId);
+  const go = document.getElementById('gameover');
+  document.getElementById('go-title').textContent = title;
+  document.getElementById('go-title').style.color = color;
+  document.getElementById('gameover-stats').innerHTML = `
+    <div>Hero: ${selectedHero.name} (Lv.${player.level})</div>
+    <div>K / D / A: ${gameState.kills} / ${gameState.deaths} / ${gameState.assists}</div>
+    <div>Gold Earned: ${Math.floor(gameState.gold)}</div>
+    <div>Time: ${Math.floor(gameState.time / 60)}m ${Math.floor(gameState.time % 60)}s</div>
+  `;
+  go.classList.add('show');
+}
+
+window.addEventListener('resize', () => {
+  if (gameState.running) {
+    canvas.width = document.getElementById('canvas-container').clientWidth;
+    canvas.height = document.getElementById('canvas-container').clientHeight;
+  }
+});
+</script>
+</body>
+</html>
